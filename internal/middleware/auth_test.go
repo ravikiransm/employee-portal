@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"employee-portal/internal/middleware"
+	"employee-portal/internal/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -127,4 +128,74 @@ func TestJWTAuth_ContextContainsUserIDAndRole(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), `"role":"hr"`)
+}
+
+// RBAC middleware tests
+
+func requireRoles(roles ...models.Role) gin.HandlerFunc {
+	return middleware.RequireRole(roles...)
+}
+
+func TestRequireRole_CorrectRole_AllowsAccess(t *testing.T) {
+	r := gin.New()
+	protected := r.Group("/secure", middleware.JWTAuth(), requireRoles(models.RoleHR, models.RoleAdministrator))
+	protected.GET("/data", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	token := makeToken(t, 1, "hr", time.Hour)
+	req := httptest.NewRequest(http.MethodGet, "/secure/data", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestRequireRole_InsufficientRole_Returns403(t *testing.T) {
+	r := gin.New()
+	protected := r.Group("/secure", middleware.JWTAuth(), requireRoles(models.RoleHR, models.RoleAdministrator))
+	protected.GET("/data", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	token := makeToken(t, 2, "employee", time.Hour)
+	req := httptest.NewRequest(http.MethodGet, "/secure/data", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusForbidden, w.Code)
+}
+
+func TestRequireRole_AdministratorCanAccessAdminRoute(t *testing.T) {
+	r := gin.New()
+	protected := r.Group("/admin", middleware.JWTAuth(), requireRoles(models.RoleAdministrator))
+	protected.GET("/panel", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	token := makeToken(t, 3, "administrator", time.Hour)
+	req := httptest.NewRequest(http.MethodGet, "/admin/panel", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestRequireRole_ManagerCannotAccessAdminRoute(t *testing.T) {
+	r := gin.New()
+	protected := r.Group("/admin", middleware.JWTAuth(), requireRoles(models.RoleAdministrator))
+	protected.GET("/panel", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	token := makeToken(t, 4, "manager", time.Hour)
+	req := httptest.NewRequest(http.MethodGet, "/admin/panel", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusForbidden, w.Code)
 }
