@@ -8,6 +8,7 @@ import (
 	"employee-portal/internal/db"
 	"employee-portal/internal/handlers"
 	"employee-portal/internal/middleware"
+	"employee-portal/internal/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
@@ -41,6 +42,15 @@ func main() {
 	profileHandler := handlers.NewProfileHandler(database)
 	protected.GET("/profile", profileHandler.GetProfile)
 	protected.PUT("/profile", profileHandler.UpdateProfile)
+
+	// HR / Administrator-only admin routes
+	adminGroup := protected.Group("/admin",
+		middleware.RequireRole(models.RoleHR, models.RoleAdministrator),
+	)
+	adminHandler := handlers.NewAdminHandler(database)
+	adminGroup.GET("/employees", adminHandler.ListEmployees)
+	adminGroup.PUT("/employees/:id", adminHandler.UpdateEmployee)
+	adminGroup.PUT("/employees/:id/leave-balance", adminHandler.UpdateLeaveBalance)
 
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	log.Info().Str("addr", addr).Msg("starting server")
