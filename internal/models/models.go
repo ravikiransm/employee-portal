@@ -41,3 +41,18 @@ type User struct {
 }
 
 func (User) TableName() string { return "users" }
+
+type Employee struct {
+	ID         uint      `gorm:"primaryKey;autoIncrement" json:"id"`
+	UserID     uint      `gorm:"uniqueIndex;not null"     json:"user_id"`
+	FirstName  string    `gorm:"not null;default:''"      json:"first_name"`
+	LastName   string    `gorm:"not null;default:''"      json:"last_name"`
+	Department string    `gorm:"not null;default:''"      json:"department"`
+	JobTitle   string    `gorm:"not null;default:''"      json:"job_title"`
+	Phone      string    `gorm:"not null;default:''"      json:"phone"`
+	Address    string    `gorm:"not null;default:''"      json:"address"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+func (Employee) TableName() string { return "employees" }

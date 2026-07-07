@@ -37,7 +37,10 @@ func main() {
 
 	// Protected routes (JWT required)
 	protected := r.Group("/", middleware.JWTAuth())
-	_ = protected // additional routes registered in subsequent stories
+
+	profileHandler := handlers.NewProfileHandler(database)
+	protected.GET("/profile", profileHandler.GetProfile)
+	protected.PUT("/profile", profileHandler.UpdateProfile)
 
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	log.Info().Str("addr", addr).Msg("starting server")
