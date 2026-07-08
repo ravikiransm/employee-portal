@@ -42,6 +42,9 @@ func main() {
 	protected.GET("/profile", profileHandler.GetProfile)
 	protected.PUT("/profile", profileHandler.UpdateProfile)
 
+	leaveHandler := handlers.NewLeaveHandler(database)
+	protected.POST("/leave-requests", leaveHandler.CreateLeaveRequest)
+
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	log.Info().Str("addr", addr).Msg("starting server")
 	if err := r.Run(addr); err != nil {
