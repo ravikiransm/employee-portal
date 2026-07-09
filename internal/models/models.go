@@ -56,3 +56,25 @@ type Employee struct {
 }
 
 func (Employee) TableName() string { return "employees" }
+
+type LeaveStatus string
+
+const (
+	LeaveStatusPending  LeaveStatus = "PENDING"
+	LeaveStatusApproved LeaveStatus = "APPROVED"
+	LeaveStatusRejected LeaveStatus = "REJECTED"
+)
+
+type LeaveRequest struct {
+	ID         uint        `gorm:"primaryKey;autoIncrement" json:"id"`
+	EmployeeID uint        `gorm:"not null;index"           json:"employee_id"`
+	Type       string      `gorm:"not null"                 json:"type"`
+	StartDate  time.Time   `gorm:"not null"                 json:"start_date"`
+	EndDate    time.Time   `gorm:"not null"                 json:"end_date"`
+	Status     LeaveStatus `gorm:"not null;default:'PENDING'" json:"status"`
+	Comments   string      `gorm:"not null;default:''"      json:"comments"`
+	CreatedAt  time.Time   `json:"created_at"`
+	UpdatedAt  time.Time   `json:"updated_at"`
+}
+
+func (LeaveRequest) TableName() string { return "leave_requests" }
