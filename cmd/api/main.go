@@ -8,6 +8,7 @@ import (
 	"employee-portal/internal/db"
 	"employee-portal/internal/handlers"
 	"employee-portal/internal/middleware"
+	"employee-portal/internal/storage"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
@@ -41,6 +42,11 @@ func main() {
 	profileHandler := handlers.NewProfileHandler(database)
 	protected.GET("/profile", profileHandler.GetProfile)
 	protected.PUT("/profile", profileHandler.UpdateProfile)
+
+	sp := storage.NewLocalStorage()
+	documentHandler := handlers.NewDocumentHandler(database, sp)
+	protected.GET("/documents", documentHandler.GetDocuments)
+	protected.GET("/documents/:id/download", documentHandler.DownloadDocument)
 
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	log.Info().Str("addr", addr).Msg("starting server")
