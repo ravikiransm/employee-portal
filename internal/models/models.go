@@ -56,3 +56,15 @@ type Employee struct {
 }
 
 func (Employee) TableName() string { return "employees" }
+
+type Document struct {
+	ID          uint      `gorm:"primaryKey;autoIncrement" json:"id"`
+	EmployeeID  uint      `gorm:"not null;index"           json:"employee_id"`
+	Type        string    `gorm:"not null"                 json:"type"`
+	FileName    string    `gorm:"not null"                 json:"file_name"`
+	StoragePath string    `gorm:"not null"                 json:"storage_path"`
+	UploadedBy  uint      `gorm:"not null"                 json:"uploaded_by"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+func (Document) TableName() string { return "documents" }
